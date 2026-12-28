@@ -26,6 +26,11 @@ If your hosting makes the login itself, run `APP_ROLE=its_name npm run db:role` 
 
 **First jobs inside, as digital manager:** enter the term dates, record the school's decisions, give gate and head of department duties, enter the bell times and each class's timetable, then make and print the cards.
 
+## The live site
+Every push to the default branch goes live. The site reaches its database through the owner's database API: set `ALFFY_DB_URL` instead of `DATABASE_URL`, in production only. There is no password for it, because the API recognises the live site by the identity its host signs. Preview copies can't reach the records.
+
+Changes to the tables never run from the live site. Add a new numbered file in `db/migrations` and have it installed on the database's own hosting first, then push the code that needs it.
+
 ## Try it with invented people
 Use an empty database, and never the real one. This also creates the biodata tables there.
 

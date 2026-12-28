@@ -10,6 +10,10 @@
 - T-007 Consider a second sign-in step for the digital manager and the Principal (R-004).
 - T-008 Messages to parents: designed only. Needs the school's yes, a sender and a cost.
 
+- T-009 The owner creates the first administrator, then removes `SETUP_CODE` from the site's settings.
+- T-010 A copy of the nightly backup kept away from the hosting (R-012).
+
 ## Done
+- 29 Dec 2026: T-001, and the hosting part of T-004. The site is live and connected (C-013, V-018).
 - 28 Dec 2026: design, first version, tests, this folder.
 - 28 Dec 2026: code moved to its own repository.
