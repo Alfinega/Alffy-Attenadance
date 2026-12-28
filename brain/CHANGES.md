@@ -1,0 +1,13 @@
+# Changes
+
+| ID | Date | Change | Files | Why, risks, checks |
+|---|---|---|---|---|
+| C-001 | 28 Dec 2026 | First version | Everything | D-001 to D-013. V-001 to V-004 |
+| C-002 | 28 Dec 2026 | One mark the database refuses no longer blocks the others behind it | `src/lib/services/gate.ts` | Found while testing. V-002 |
+| C-003 | 28 Dec 2026 | Signed out without signing in counts as here, arrival not known | `db/migrations/002_days.sql` | It read as absent. V-002 |
+| C-004 | 28 Dec 2026 | Long reports made fast | `db/migrations/002_days.sql`, `db/app-role.sql` | D-014. V-005 |
+| C-005 | 28 Dec 2026 | Signing out without a network is refused | `src/client/shell.tsx` | D-015. V-004 |
+| C-006 | 28 Dec 2026 | Screen faults: unreadable "Connected" text, a warning that stayed after it was put right, layout of the early leave form | `src/app/globals.css`, `src/client/gate.tsx`, `src/client/lessons.tsx` | Seen in the screenshots. V-004 |
+| C-007 | 28 Dec 2026 | A test for a corrected leaving time | `tests/lessons.test.ts` | V-006 showed no test covered it |
+| C-008 | 28 Dec 2026 | The first administrator's page, open only with a set-up code and only while no administrator exists | `db/migrations/003_first_admin.sql`, `src/lib/services/first-admin.ts`, `src/app/first-admin/page.tsx`, `src/app/actions.ts`, `src/app/sign-in/page.tsx` | D-017. V-014 |
+| C-009 | 28 Dec 2026 | Moved to its own public repository, private facts taken out of this folder and the README before the first push | `brain/`, `README.md`, `.vercelignore` | D-016 |

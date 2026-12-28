@@ -1,0 +1,49 @@
+{
+  "name": "school-attendance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --import tsx --test --test-concurrency=1 tests/*.test.ts",
+    "test:browser": "tsx tests/browser.ts",
+    "test:load": "tsx tests/load.ts",
+    "db:migrate": "tsx scripts/migrate.ts",
+    "db:role": "tsx scripts/app-role.ts",
+    "practice": "tsx scripts/practice.ts"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "sharp": false
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible": "6.0.0",
+    "better-auth": "1.7.32",
+    "jsqr": "1.4.0",
+    "next": "16.5.3",
+    "pg": "8.23.1",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.16",
+    "write-excel-file": "4.1.24",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "puppeteer-core": "26.3.0",
+    "read-excel-file": "9.3.32",
+    "typescript": "7.1.2"
+  }
+}
