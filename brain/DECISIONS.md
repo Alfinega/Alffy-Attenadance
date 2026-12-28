@@ -19,6 +19,7 @@
 | D-015 | 28 Dec 2026 | Signing out is refused without a network | It would empty the device and leave the gate with no learners and no way back in |
 | D-016 | 28 Dec 2026 | This public repository holds no facts about the school that aren't public. The owner keeps those separately | The repository is public, and git keeps history for good |
 | D-017 | 28 Dec 2026 | The first administrator needs a set-up code from the site's own settings, and the database refuses a second one | A stranger who finds the address must not be able to take the school's system over |
+| D-018 | 28 Dec 2026 | The app can reach PostgreSQL through the owner's HTTPS database API as well as directly | The owner's database is on shared hosting. The same code and tests run both ways |
 
 ## Still the school's to decide
 The system uses the value shown until someone records a decision.

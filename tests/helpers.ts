@@ -4,6 +4,7 @@ import type { Actor, Role } from '../src/lib/auth'
 import { appRole } from '../scripts/app-role'
 import { migrate } from '../scripts/migrate'
 import { addSample, installBiodata } from '../scripts/sample'
+import { fakeApi } from './fake-api'
 
 const base = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@localhost:5433/postgres'
 /** A new database per test file, dropped afterwards. The app connects with its own restricted login; `owner` is for setting up and looking. */
@@ -18,12 +19,16 @@ export async function freshDatabase(name: string, sample: Partial<Parameters<typ
   await migrate(u.toString())
   const url = await appRole(u.toString(), 'only-for-local-tests')
   process.env.DATABASE_URL = url
+  // With THROUGH_API=1 every test goes through a copy of the database API instead of a direct connection.
+  const api = process.env.THROUGH_API ? await fakeApi(url, 'only-for-local-tests') : null
+  if (api) { process.env.DATABASE_API_URL = api.url; process.env.DATABASE_API_KEY = 'only-for-local-tests' }
   const owner = new pg.Pool({ connectionString: u.toString(), max: 2 }).on('error', () => {})
   const c = await owner.connect()
   const school = await addSample(c as unknown as pg.Client, { perClass: 8, levels: ['S1'], streams: ['East', 'West'], password: 'practice only password', ...sample })
   c.release()
   const close = async () => {
     await (await import('../src/lib/db')).pool().end()
+    await api?.close()
     await owner.end()
     await admin.query(`drop database if exists ${name} with (force)`)
     await admin.end()

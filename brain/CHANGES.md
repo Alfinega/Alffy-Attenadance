@@ -11,3 +11,4 @@
 | C-007 | 28 Dec 2026 | A test for a corrected leaving time | `tests/lessons.test.ts` | V-006 showed no test covered it |
 | C-008 | 28 Dec 2026 | The first administrator's page, open only with a set-up code and only while no administrator exists | `db/migrations/003_first_admin.sql`, `src/lib/services/first-admin.ts`, `src/app/first-admin/page.tsx`, `src/app/actions.ts`, `src/app/sign-in/page.tsx` | D-017. V-014 |
 | C-009 | 28 Dec 2026 | Moved to its own public repository, private facts taken out of this folder and the README before the first push | `brain/`, `README.md`, `.vercelignore` | D-016 |
+| C-010 | 28 Dec 2026 | A client for the owner's database API, standing in for a direct connection. A statement is sent again only when it certainly never ran | `src/lib/http-pool.ts`, `src/lib/db.ts`, `tests/fake-api.ts`, `tests/http-pool.test.ts` | D-018. V-015 |

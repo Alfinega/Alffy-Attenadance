@@ -23,7 +23,7 @@ await sql('delete from attendance.timetable where weekday = extract(isodow from 
 for (const [i, [user, sub]] of ([['maths', d.school.subject.Mathematics], ['physics', d.school.subject.Physics], ['maths', d.school.subject.Mathematics]] as const).entries()) await sql(`insert into attendance.timetable (class_id, subject_id, user_id, weekday, period_id, from_day, to_day) values ($1,$2,$3,extract(isodow from $4::date),$5,$4,$4)`, [east, sub, user, today, d.school.periods[i]])
 
 const start = async () => {
-  const p = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', String(APP)], { env: { ...process.env, DATABASE_URL: d.url, APP_URL: base, PRACTICE_COPY: '1', NODE_ENV: 'production' }, stdio: ['ignore', 'pipe', 'pipe'] })
+  const p = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', String(APP)], { env: { ...process.env, DATABASE_URL: d.url, APP_URL: base, PRACTICE_COPY: '1', SETUP_CODE: 'only-for-tests-0123456789abcdef', NODE_ENV: 'production' }, stdio: ['ignore', 'pipe', 'pipe'] })
   let log = ''; p.stdout.on('data', (x) => (log += x)); p.stderr.on('data', (x) => { log += x; if (process.env.SHOW) process.stderr.write(x) })
   for (let i = 0; i < 100 && !log.includes('Ready'); i++) await new Promise((r) => setTimeout(r, 100))
   assert.ok(log.includes('Ready'), log); return p
@@ -72,6 +72,7 @@ await check('signed out: every page leads to sign-in, and devices and files are 
   assert.equal((await fetch(`${base}/api/gate`)).status, 401); assert.equal((await fetch(`${base}/api/lessons`)).status, 401); assert.equal((await fetch(`${base}/reports/file`)).status, 404)
   assert.equal((await fetch(`${base}/api/gate`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status, 403); assert.equal((await fetch(`${base}/api/auth/sign-up/email`, { method: 'POST' })).status, 404)
 })
+await check('the first administrator’s page is shut once there is one', async () => { assert.equal((await fetch(`${base}/first-admin`)).status, 404); assert.ok(!(await (await fetch(`${base}/sign-in`)).text()).includes('/first-admin')) })
 await check('security headers', async () => { const h = (await fetch(`${base}/sign-in`)).headers; assert.match(h.get('content-security-policy')!, /nonce-.*frame-ancestors 'none'/); assert.equal(h.get('cache-control'), 'no-store'); assert.match(h.get('permissions-policy')!, /camera=\(self\), microphone=\(\), geolocation=\(\)/) })
 await check('wrong passwords: a plain message, then a pause', async () => { const p = await person(); await go(p, '/sign-in'); for (let i = 0; i < 8; i++) { await type(p, { email: 'nobody@example.test', password: `wrong password ${i}` }); await press(p, 'Sign in'); await until(p, 'don’t match'); } await type(p, { email: 'nobody@example.test', password: 'again' }); await press(p, 'Sign in'); await until(p, 'Wait 15 minutes'); await p.close() })
 
@@ -167,6 +168,11 @@ await check('the camera reads a printed card', async () => {
   const file = `${tmpdir()}/card.y4m`; writeFileSync(file, Buffer.concat([Buffer.from(`YUV4MPEG2 W${W} H${H} F10:1 Ip A1:1 C420jpeg\n`), ...Array.from({ length: 5 }, () => Buffer.concat([Buffer.from('FRAME\n'), y, Buffer.alloc((W * H) / 2, 128)]))]))
   const b = await launch(['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${file}`])
   try { const p = await signIn('gate2', false, '/gate', b); await until(p, 'Ready for arrivals'); await press(p, 'Use camera'); await until(p, c.name, 15000); await shoot(p, '20-gate-camera', false); await until(p, 'Everything is sent', 15000); await settles(() => count('select count(*) n from attendance.movement where student_id = $1 and day = $2 and taken_by = $3', [dayS[5]!.id, today, 'gate2']), 1) } finally { await b.close() }
+})
+await check('with no administrator, the owner makes one with the set-up code, and the page shuts', async () => {
+  await sql(`update public."user" set role = 'teacher' where role = 'admin'`); const p = await person(); await go(p, '/sign-in'); await until(p, 'Create the first administrator'); await go(p, '/first-admin')
+  const f = { code: 'wrong', name: 'First Person', email: 'first@example.test', password: 'a long enough password', again: 'a long enough password' }; await type(p, f); await press(p, 'Create my account'); await until(p, 'isn’t the set-up code'); await shoot(p, '21-first-admin', false)
+  await type(p, { code: 'only-for-tests-0123456789abcdef' }); await press(p, 'Create my account'); await p.waitForFunction(() => location.pathname === '/sign-in', { timeout: 10000 }); await go(p, '/sign-in'); await type(p, { email: f.email, password: f.password }); await press(p, 'Sign in'); await until(p, 'First Person'); assert.equal(await status(p, '/first-admin'), 404)
 })
 await check('no errors in any page', async () => assert.deepEqual([...new Set(noise)], []))
 

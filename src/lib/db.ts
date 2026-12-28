@@ -1,5 +1,6 @@
 import pg from 'pg'
 import { databaseUrl } from './env'
+import { HttpPool } from './http-pool'
 
 // Dates and times of day stay as text, and whole-number counts become numbers.
 pg.types.setTypeParser(1082, (v) => v)
@@ -10,6 +11,11 @@ pg.types.setTypeParser(20, (v) => Number(v))
 export type Db = Pick<pg.Pool, 'query'>
 const store = globalThis as unknown as { attendancePool?: pg.Pool }
 export function pool() {
+  const api = process.env.DATABASE_API_URL
+  if (!store.attendancePool && api) {
+    if (!process.env.DATABASE_API_KEY) throw new Error('DATABASE_API_KEY is missing')
+    store.attendancePool = new HttpPool(api.replace(/\/$/, ''), process.env.DATABASE_API_KEY) as unknown as pg.Pool
+  }
   if (!store.attendancePool) {
     store.attendancePool = new pg.Pool({ connectionString: databaseUrl(), max: 5, idleTimeoutMillis: 5000 })
     // A waiting connection can be cut when the network or the database drops. The next query opens a new one.

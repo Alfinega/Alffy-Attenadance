@@ -18,3 +18,4 @@ All on 28 Dec 2026, on Node 22.24 and PostgreSQL 16 on one computer, with invent
 | V-012 | Real gate and class routines, and how long a real queue takes | None | NOT VERIFIED |
 | V-013 | Printing on paper | Cards and the paper sheet made as PDF and looked at | PARTIALLY VERIFIED |
 | V-014 | First administrator: closed with no code, a short code or an existing administrator; wrong codes slowed down; two presses at once make one | `npm test` | VERIFIED, 46 of 46 rule tests passed in all |
+| V-015 | Every rule test over a direct connection, and again through a copy of the database API | `npm test`, `THROUGH_API=1 npm test` | VERIFIED, 51 of 51 both ways, and all 36 browser checks through the copy (`THROUGH_API=1 npm run test:browser`). The real API: NOT VERIFIED yet |
