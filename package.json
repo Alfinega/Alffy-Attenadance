@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "6.0.0",
+    "@vercel/oidc": "6.0.8",
     "better-auth": "1.7.32",
     "jsqr": "1.4.0",
     "next": "16.5.3",
@@ -33,6 +34,7 @@
     "react-dom": "19.3.1",
     "tsx": "4.23.16",
     "write-excel-file": "4.1.24",
+    "ws": "8.23.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -42,6 +44,7 @@
     "@types/qrcode": "1.5.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.2",
     "puppeteer-core": "26.3.0",
     "read-excel-file": "9.3.32",
     "typescript": "7.1.2"

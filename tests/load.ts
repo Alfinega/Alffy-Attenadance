@@ -33,6 +33,7 @@ process.env.APP_URL = base
 const { getAuth } = await import('../src/lib/auth'), auth = await getAuth()
 const cookie = async (id: string) => (await auth.api.signInEmail({ body: { email: `${id}@example.test`, password: d.school.password }, asResponse: true })).headers.getSetCookie().map((x) => x.split(';')[0]).join('; ')
 const app = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', String(PORT)], { env: { ...process.env, DATABASE_URL: d.url, APP_URL: base, NODE_ENV: 'production' }, stdio: ['ignore', 'pipe', 'inherit'] })
+process.on('exit', () => app.kill())
 await new Promise<void>((r) => app.stdout.on('data', (x) => String(x).includes('Ready') && r()))
 const manager = await cookie('manager'), gate = await cookie('gate'), took: Record<string, number[]> = {}
 const get = async (name: string, path: string, who: string, limit: number) => { for (let i = 0; i < 4; i++) { const t = performance.now(), r = await fetch(base + path, { headers: { cookie: who } }), b = await r.arrayBuffer(); assert.equal(r.status, 200, path); if (i) (took[name] ??= []).push(performance.now() - t); if (i === 3) { const best = took[name]!.sort((a, b) => a - b)[1]!; console.log(`${best > limit ? 'SLOW ' : 'ok   '} ${name}: ${Math.round(best)} ms, ${Math.round(b.byteLength / 1024)} KB`); if (best > limit) process.exitCode = 1 } } }
@@ -42,8 +43,11 @@ await get('follow up', '/flags', manager, 2000); await get('registers', '/regist
 
 // The busy morning: four devices scan every day scholar, one in ten twice, while 21 teachers save registers. One answer in four is lost, so batches go again.
 const day = d.school.learners.filter((l) => !l.boarder), before = await n('select count(*) n from attendance.movement where day = $1', [today]), lat: number[] = []
-let again = 0
-const post = async (path: string, who: string, body: unknown): Promise<Record<string, unknown>> => { for (;;) { const t = performance.now(), r = await fetch(base + path, { method: 'POST', headers: { cookie: who, origin: base, 'content-type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json(); lat.push(performance.now() - t); assert.ok(r.status === 200, `${r.status} ${JSON.stringify(j)}`); if (Math.random() < 0.25) { again++; continue } return j as Record<string, unknown> } }
+let again = 0, busy = 0
+const post = async (path: string, who: string, body: unknown): Promise<Record<string, unknown>> => { for (;;) { const t = performance.now(), r = await fetch(base + path, { method: 'POST', headers: { cookie: who, origin: base, 'content-type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json(); lat.push(performance.now() - t)
+  // The server says it can't just now: a device keeps its marks, waits and sends them again.
+  if (r.status >= 500) { busy++; await new Promise((x) => setTimeout(x, 1000 + Math.random() * 2000)); continue }
+  assert.ok(r.status === 200, `${r.status} ${JSON.stringify(j)}`); if (Math.random() < 0.25) { again++; continue } return j as Record<string, unknown> } }
 const mark = (id: number) => ({ type: 'mark', id: randomUUID(), student_id: id, direction: 'in', at: new Date(Date.now() - 1000).toISOString(), source: 'card', reason: null, approved_by: null, taken_by: 'gate' })
 const s0 = performance.now(), periods = d.school.periods
 const gates = [0, 1, 2, 3].map(async (k) => { const mine = day.filter((_, i) => i % 4 === k || i % 10 === k); for (let i = 0; i < mine.length; i += 5) { const r = await post('/api/gate', gate, { device: `tablet-${k}`, items: mine.slice(i, i + 5).map((l) => mark(l.id)) }) as { receipts: { ok: boolean }[] }; assert.ok(r.receipts.every((x) => x.ok), JSON.stringify(r.receipts)) } })
@@ -51,7 +55,7 @@ const now = Date.now(), past = periods.filter((_, i) => at(today, ['08:00', '08:
 const teachers = rest.map(async (cls) => { const who = await cookie(`t${cls}`); for (const p of past) { const r = await post('/api/lessons', who, { id: randomUUID(), day: today, period_id: p, class_id: cls, subject_id: maths, state: 'taken', reason: null, seen: null, at: new Date().toISOString(), device: 'phone', taken_by: `t${cls}`, marks: d.school.learners.filter((l) => l.cls === cls).map((l) => ({ student_id: l.id, status: 'present' })) }) as { ok: boolean }; assert.ok(r.ok, JSON.stringify(r)) } })
 await Promise.all([...gates, ...teachers])
 lat.sort((a, b) => a - b)
-console.log(`busy morning: ${lat.length} sends in ${((performance.now() - s0) / 1000).toFixed(1)} s, ${again} answers lost and sent again. Half answered within ${Math.round(lat[lat.length >> 1]!)} ms, 95 in 100 within ${Math.round(lat[Math.floor(lat.length * 0.95)]!)} ms, slowest ${Math.round(lat.at(-1)!)} ms`)
+console.log(`busy morning: ${lat.length} sends in ${((performance.now() - s0) / 1000).toFixed(1)} s, ${again} answers lost and sent again, ${busy} told to wait. Half answered within ${Math.round(lat[lat.length >> 1]!)} ms, 95 in 100 within ${Math.round(lat[Math.floor(lat.length * 0.95)]!)} ms, slowest ${Math.round(lat.at(-1)!)} ms`)
 assert.equal(before, 0); assert.equal(await n('select count(distinct student_id) n from attendance.movement where day = $1', [today]), day.length)
 const doubled = await n('select count(*) n from (select student_id from attendance.movement where day = $1 group by student_id having count(*) > 1) x', [today]), arrivals = await n(`select count(*) n from public.classes c cross join lateral attendance.days($1, $1, $2::jsonb, c.id, null, now()) d where d.arrived_at is not null`, [today, JSON.stringify((await (await import('../src/lib/settings')).getSettings()).rules)])
 console.log(`ok    all ${day.length} learners signed in; ${doubled} scanned on two devices, each counted once (${arrivals} arrivals)`); assert.equal(arrivals, day.length)

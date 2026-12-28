@@ -1,6 +1,6 @@
 import pg from 'pg'
+import { apiPool } from './alffy-db'
 import { databaseUrl } from './env'
-import { HttpPool } from './http-pool'
 
 // Dates and times of day stay as text, and whole-number counts become numbers.
 pg.types.setTypeParser(1082, (v) => v)
@@ -11,15 +11,14 @@ pg.types.setTypeParser(20, (v) => Number(v))
 export type Db = Pick<pg.Pool, 'query'>
 const store = globalThis as unknown as { attendancePool?: pg.Pool }
 export function pool() {
-  const api = process.env.DATABASE_API_URL
-  if (!store.attendancePool && api) {
-    if (!process.env.DATABASE_API_KEY) throw new Error('DATABASE_API_KEY is missing')
-    store.attendancePool = new HttpPool(api.replace(/\/$/, ''), process.env.DATABASE_API_KEY) as unknown as pg.Pool
-  }
   if (!store.attendancePool) {
-    store.attendancePool = new pg.Pool({ connectionString: databaseUrl(), max: 5, idleTimeoutMillis: 5000 })
-    // A waiting connection can be cut when the network or the database drops. The next query opens a new one.
-    store.attendancePool.on('error', (e) => console.error('Database connection lost:', e.message))
+    const api = process.env.ALFFY_DB_URL
+    // The database API knows this app by the identity Vercel gives it. A ws:// address can only be this computer (tests), where there is none to give.
+    const p = api ? apiPool({ url: api, ...(api.startsWith('ws://') && { proof: async () => ({}) }) }) : new pg.Pool({ connectionString: databaseUrl(), max: 5, idleTimeoutMillis: 5000 })
+    // A connection can be cut when the network or the database drops, while waiting or in the middle of a change. Without these two lines Node stops the whole app.
+    p.on('error', (e) => console.error('Database connection lost:', e.message))
+    p.on('connect', (c) => { c.on('error', () => {}) })
+    store.attendancePool = p
   }
   return store.attendancePool
 }
@@ -32,15 +31,17 @@ export async function one<T>(db: Db, sql: string, params: unknown[] = []): Promi
 }
 export async function tx<T>(fn: (db: Db) => Promise<T>): Promise<T> {
   const client = await pool().connect()
+  let cut = false
   try {
     await client.query('begin')
     const result = await fn(client)
     await client.query('commit')
     return result
   } catch (e) {
-    await client.query('rollback')
+    // If the connection itself is gone, PostgreSQL has already undone everything. The first error is the one that matters.
+    await client.query('rollback').catch(() => { cut = true })
     throw e
-  } finally { client.release() }
+  } finally { client.release(cut) }
 }
 /** A mistake the person can fix. Its message is shown as it stands; any other error is not. */
 export class UserError extends Error {}

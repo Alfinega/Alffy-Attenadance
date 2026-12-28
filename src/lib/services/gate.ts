@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { can, className } from '../access'
 import { audit } from '../audit'
 import { dutiesOf, type Actor } from '../auth'
-import { one, rows, tx, UserError, type Db } from '../db'
+import { one, pool, rows, tx, UserError, type Db } from '../db'
 import { firstMessage, gateBatch, gateItem } from '../schemas'
 import type { Rules } from '../settings'
 import { addDays, dayOf } from '../time'
@@ -48,7 +48,8 @@ export async function receive(actor: Actor, body: unknown): Promise<Receipt[]> {
     const id = String((raw as { id?: unknown })?.id ?? '')
     try {
       const item = gateItem.parse(raw)
-      await tx((db) => store(db, actor, device, item))
+      // A card scan is a single insert, so it needs no transaction around it. The rest are several changes that must happen together.
+      await (item.type === 'mark' ? store(pool(), actor, device, item) : tx((db) => store(db, actor, device, item)))
       out.push({ id, ok: true })
     } catch (e) {
       if (e instanceof UserError) out.push({ id, ok: false, error: e.message })
@@ -95,8 +96,9 @@ async function store(db: Db, actor: Actor, device: string, item: z.output<typeof
     await audit(db, actor, 'gate.undo', '', { changes: { movement: item.id } })
     return
   }
-  if (!(await one(db, 'select 1 from public.students where id = $1', [item.student_id]))) throw new UserError('That learner is no longer in the records.')
-  await db.query(`insert into attendance.movement (id, student_id, day, direction, at, source, reason, approved_by, taken_by, sent_by, device)
-    values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) on conflict (id) do nothing`,
+  const stored = await db.query(`insert into attendance.movement (id, student_id, day, direction, at, source, reason, approved_by, taken_by, sent_by, device)
+    select $1::uuid,id,$3::date,$4,$5::timestamptz,$6,$7,$8,$9,$10,$11 from public.students where id = $2 on conflict (id) do nothing`,
     [item.id, item.student_id, day, item.direction, at, item.source, item.reason, item.approved_by, item.taken_by, actor.id, device])
+  // Nothing stored: either this mark arrived before, which is fine, or the learner isn't there.
+  if (!stored.rowCount && !(await one(db, 'select 1 from public.students where id = $1', [item.student_id]))) throw new UserError('That learner is no longer in the records.')
 }
