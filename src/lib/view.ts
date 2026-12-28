@@ -21,4 +21,4 @@ export async function reachesOf(actor: Actor) {
   const teaches = !!(await one(pool(), 'select 1 from public.teaching where user_id = $1 and academic_year = $2 limit 1', [actor.id, year]))
   return { year, heads, teaches, whole: can(actor, 'schoolReport') }
 }
-export const lastGateMark = async () => (await rows<{ at: Date | null }>(pool(), 'select max(received_at) at from attendance.movement where day = $1', [dayOf()]))[0]?.at ?? null
+export const lastGateMark = async () => (await rows<{ at: Date | null }>(pool(), 'select max(received_at) as at from attendance.movement where day = $1', [dayOf()]))[0]?.at ?? null

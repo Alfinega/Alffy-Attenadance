@@ -13,11 +13,11 @@ export type LearnerLine = {
 }
 /** One line for each learner. rate = days here over days counted. Days with no record at all are never counted against anyone. */
 export const learnerLines = (db: Db, r: Rules, s: Scope) => rows<LearnerLine>(db, `
-  with d as materialized (select * from attendance.days($1,$2,$3::jsonb,$4,$5,$6)),
+  with d as (select * from attendance.days($1,$2,$3::jsonb,$4,$5,$6)),
   last_here as (select student_id, max(day) filter (where status in ('present','late')) as day from d group by 1),
   t as (select d.student_id, (array_agg(d.class_id order by d.day desc))[1] class_id,
       count(*) filter (where status = 'present') present, count(*) filter (where status = 'late') late, count(*) filter (where status = 'absent') absent,
-      count(*) filter (where status = 'excused') excused, count(*) filter (where status in ('unknown','pending')) unknown,
+      count(*) filter (where status = 'excused') excused, count(*) filter (where status in ('unknown','pending')) as unknown,
       count(*) filter (where left_early) early, count(*) filter (where sign_out = 'missing') no_sign_out,
       count(*) filter (where status = 'absent' and (l.day is null or d.day > l.day)) run
     from d join last_here l using (student_id) group by d.student_id),

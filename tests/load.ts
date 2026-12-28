@@ -19,7 +19,7 @@ await q(`insert into attendance.timetable (class_id, subject_id, user_id, weekda
 const c = await d.owner.connect()
 try {
   await c.query('begin')
-  await c.query(`create temp table l0 on commit drop as select gen_random_uuid() rid, g::date as day, p.id pid, c, p.starts_at s, p.ends_at e from generate_series($2::date, $3::date, '1 day') g, attendance.period p, unnest($1::int[]) c where extract(isodow from g) < 6`, [rest, addDays(today, -60), addDays(today, -1)])
+  await c.query(`create temp table l0 on commit drop as select md5(random()::text || clock_timestamp()::text)::uuid rid, g::date as day, p.id pid, c, p.starts_at s, p.ends_at e from generate_series($2::date, $3::date, '1 day') g, attendance.period p, unnest($1::int[]) c where extract(isodow from g) < 6`, [rest, addDays(today, -60), addDays(today, -1)])
   await c.query(`insert into attendance.lesson (day, period_id, class_id, subject_id, starts_at, ends_at, state, register_id) select day, pid, c, $1, (day + s) at time zone 'Africa/Kampala', (day + e) at time zone 'Africa/Kampala', 'taken', rid from l0`, [maths])
   await c.query(`insert into attendance.register (id, lesson_id, state, at, received_at, taken_by, device) select rid, l.id, 'taken', l.starts_at, l.starts_at, 't'||l0.c, 'load' from l0 join attendance.lesson l on l.register_id = l0.rid`)
   await c.query(`insert into attendance.register_mark (register_id, student_id, status) select rid, e.student_id, case when random() < 0.05 then 'absent' else 'present' end from l0 join public.enrolments e on e.class_id = l0.c`)

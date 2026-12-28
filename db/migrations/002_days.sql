@@ -9,11 +9,11 @@ returns table (day date, academic_year int, term int) language sql stable as $$
 $$;
 
 -- The planner can't know how many days it will be asked for, so it guesses few and joins row by row. Over a whole term that took more than a minute.
--- Turning those joins off (and compiling plans, which their false cost sets off) keeps one day quick and brings a term for the whole school down to seconds (tests/load.ts).
+-- Turning those joins off keeps one day quick and brings a term for the whole school down to seconds (tests/load.ts).
 create function attendance.days(p_from date, p_to date, r jsonb, p_class int default null, p_student int default null, p_now timestamptz default now())
 returns table (day date, term int, student_id int, enrolment_id int, class_id int, boarder boolean, status text,
   arrived_at timestamptz, left_at timestamptz, left_early boolean, left_reason text, sign_out text, by_roll_call boolean, corrected boolean, excuse text)
-language sql stable set enable_nestloop = off set jit = off as $$
+language sql stable set enable_nestloop = off as $$
 with today as (select (p_now at time zone (r->>'tz'))::date d, (p_now at time zone (r->>'tz'))::time t),
 sd as (select s.* from attendance.school_days(p_from, least(p_to, (select d from today)), r) s),
 people as (
@@ -28,7 +28,7 @@ last_day as (
     (select m.day from attendance.movement m where m.student_id = p.student_id order by m.day desc limit 1) union all
     (select c.day from attendance.day_correction c where c.student_id = p.student_id order by c.day desc limit 1)) x on true
   where p.status <> 'active' group by p.student_id),
-moves as materialized (
+moves as (
   select m.*, u.movement_id is not null undone from attendance.movement m left join attendance.movement_undo u on u.movement_id = m.id
   where m.day between p_from and p_to and (p_student is null or m.student_id = p_student)
     and (p_class is null or m.student_id in (select student_id from people))),
@@ -95,9 +95,9 @@ $$;
 create function attendance.flags(p_from date, p_to date, r jsonb, p_class int default null, p_student int default null, p_now timestamptz default now())
 returns table (kind text, student_id int, class_id int, day date, period_id int, period text, subject_id int, taken_by text,
   outcome text, note text, answered_by text)
-language sql stable set enable_nestloop = off set jit = off as $$
-with d as materialized (select * from attendance.days(p_from, p_to, r, p_class, p_student, p_now)),
-marks as materialized (
+language sql stable set enable_nestloop = off as $$
+with d as (select * from attendance.days(p_from, p_to, r, p_class, p_student, p_now)),
+marks as (
   select l.day, l.period_id, l.subject_id, l.starts_at, l.ends_at, m.student_id, m.status, g.taken_by
   from attendance.lesson l join attendance.register g on g.id = l.register_id
   cross join lateral (select k.student_id, k.status from attendance.register_mark k where k.register_id = l.register_id and (p_student is null or k.student_id = p_student) offset 0) m
@@ -141,3 +141,11 @@ language sql stable as $$
   left join attendance.lesson l on l.day = s.day and l.period_id = p.id and l.class_id = t.class_id and l.subject_id = t.subject_id
   where not exists (select 1 from attendance.closed_day x where x.day = s.day and x.level = c.level)
 $$;
+
+-- From PostgreSQL 11 the false cost above also sets off plan compiling, which costs a second or two and saves nothing. PostgreSQL 10 has no such setting.
+do $$ begin
+  if current_setting('server_version_num')::int >= 110000 then
+    alter function attendance.days(date, date, jsonb, int, int, timestamptz) set jit = off;
+    alter function attendance.flags(date, date, jsonb, int, int, timestamptz) set jit = off;
+  end if;
+end $$;

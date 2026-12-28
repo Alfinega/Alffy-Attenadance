@@ -15,3 +15,4 @@
 | R-011 | How long records are kept isn't decided, and nothing is deleted | None | School decision. The Data Protection and Privacy Act, 2019 applies |
 | R-012 | Backups need a named owner | One backup covers both systems (V-007) | Yes |
 | R-013 | Attendance figures used to judge teachers | D-012 | Needs a school rule |
+| R-014 | PostgreSQL 10 stopped getting security fixes in November 2022 | The database takes no outside connections; the app's login is limited | Yes. Move to a supported version when the hosting offers one |

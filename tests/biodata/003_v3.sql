@@ -74,6 +74,6 @@ create index students_name on students (lower(name));
 create function audit_log_is_append_only() returns trigger language plpgsql as $$
 begin raise exception 'audit_log is append-only'; end $$;
 create trigger audit_log_no_change before update or delete on audit_log
-  for each row execute function audit_log_is_append_only();
+  for each row execute procedure audit_log_is_append_only();
 create trigger audit_log_no_truncate before truncate on audit_log
-  for each statement execute function audit_log_is_append_only();
+  for each statement execute procedure audit_log_is_append_only();

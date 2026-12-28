@@ -19,7 +19,7 @@ export type GateSnapshot = {
 export async function gateSnapshot(db: Db, actor: Actor, rules: Rules, have: string | null): Promise<GateSnapshot> {
   const now = Date.now(), day = dayOf(now)
   const roster = (await rows<{ id: number; name: string; level: string; stream: string; no: string | null; code: string | null; boarder: boolean }>(db,
-    `select s.id, s.name, c.level, c.stream, s.admission_no no, k.code, coalesce(s.residence, '') ilike 'board%' boarder
+    `select s.id, s.name, c.level, c.stream, s.admission_no as no, k.code, coalesce(s.residence, '') ilike 'board%' boarder
      from public.students s join public.enrolments e on e.student_id = s.id and e.academic_year = $1 join public.classes c on c.id = e.class_id
      left join attendance.card k on k.student_id = s.id and k.stopped_at is null where s.status = 'active' order by lower(s.name), s.id`, [Number(day.slice(0, 4))]))
     .map(({ level, stream, ...s }) => ({ ...s, cls: className({ level, stream }) }))

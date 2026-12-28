@@ -56,7 +56,7 @@ export async function openDay(db: Db, actor: Actor, day: string, level: string) 
 
 export const listDuties = (db: Db) => rows<{ id: number; user_id: string; name: string; email: string; kind: 'gate' | 'principal' | 'hod'; subject: string | null }>(db,
   `select d.id, d.user_id, u.name, u.email, d.kind, s.name subject from attendance.duty d join public."user" u on u.id = d.user_id left join public.subjects s on s.id = d.subject_id order by d.kind, lower(u.name)`)
-export const listStaff = (db: Db) => rows<{ id: string; name: string; email: string; role: string }>(db, `select id, name, email, coalesce(role, 'teacher') role from public."user" where not coalesce(banned, false) order by lower(name)`)
+export const listStaff = (db: Db) => rows<{ id: string; name: string; email: string; role: string }>(db, `select id, name, email, coalesce(role, 'teacher') as role from public."user" where not coalesce(banned, false) order by lower(name)`)
 export async function giveDuty(db: Db, actor: Actor, d: z.output<typeof dutySchema>) {
   await db.query('insert into attendance.duty (user_id, kind, subject_id) values ($1,$2,$3)', [d.user_id, d.kind, d.subject_id]).catch((e) => { if (isUniqueViolation(e)) throw new UserError('They already have that duty.'); throw e })
   await audit(db, actor, 'duty.give', d.kind, { changes: d })

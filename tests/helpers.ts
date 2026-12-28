@@ -12,7 +12,8 @@ export async function freshDatabase(name: string, sample: Partial<Parameters<typ
   const u = new URL(base), admin = new pg.Client({ connectionString: base })
   if (!['localhost', '127.0.0.1'].includes(u.hostname)) throw new Error('Tests only run against a local database')
   await admin.connect()
-  await admin.query(`drop database if exists ${name} with (force)`)
+  const drop = async () => { await admin.query('select pg_terminate_backend(pid) from pg_stat_activity where datname = $1', [name]); await admin.query(`drop database if exists ${name}`) }
+  await drop()
   await admin.query(`create database ${name}`)
   u.pathname = `/${name}`
   await installBiodata(u.toString())
@@ -30,7 +31,7 @@ export async function freshDatabase(name: string, sample: Partial<Parameters<typ
     await (await import('../src/lib/db')).pool().end()
     await api?.close()
     await owner.end()
-    await admin.query(`drop database if exists ${name} with (force)`)
+    await drop()
     await admin.end()
   }
   return { owner, ownerUrl: u.toString(), url, school, close }

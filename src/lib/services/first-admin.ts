@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import { hashPassword } from 'better-auth/crypto'
 import { z } from 'zod'
 import { isUniqueViolation, one, rows, UserError, type Db } from '../db'
@@ -29,7 +29,7 @@ export async function makeFirstAdmin(db: Db, input: unknown, network: string) {
     throw new UserError('That isn’t the set-up code.')
   }
   const hash = await hashPassword(f.password)
-  try { await db.query('select attendance.make_first_admin($1, $2, $3)', [f.name, f.email, hash]) }
+  try { await db.query('select attendance.make_first_admin($1, $2, $3, $4)', [randomUUID(), f.name, f.email, hash]) }
   catch (e) {
     if ((e as { code?: string }).code === '42501') throw new UserError('Set-up is closed. Sign in instead.')
     if (isUniqueViolation(e)) throw new UserError('That email already has an account.')

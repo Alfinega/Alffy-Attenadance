@@ -11,7 +11,7 @@ const admins = async () => Number((await d.owner.query(`select count(*) n from p
 
 test('closed while an administrator exists, whatever code is given', async () => {
   process.env.SETUP_CODE = CODE; assert.equal(await setupIsOpen(db), false)
-  await assert.rejects(makeFirstAdmin(db, good, 'a'), /closed/); await assert.rejects(db.query('select attendance.make_first_admin($1,$2,$3)', ['Someone', 'x@example.test', 'h'.repeat(80)]), /already an administrator/)
+  await assert.rejects(makeFirstAdmin(db, good, 'a'), /closed/); await assert.rejects(db.query('select attendance.make_first_admin($1,$2,$3,$4)', ['0123456789abcdef', 'Someone', 'x@example.test', 'h'.repeat(80)]), /already an administrator/)
   await d.owner.query(`update public."user" set role = 'teacher' where role = 'admin'`)
 })
 test('closed when the site has no code, or a short one', async () => {

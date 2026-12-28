@@ -7,7 +7,7 @@ It is a part of the biodata system that runs as its own small app. It uses the s
 Read `brain/README.md` before changing anything.
 
 ## Start it beside the biodata system
-You need Node 22 or later, PostgreSQL 16, and a database where the rebuilt biodata system (migrations 001 to 003) is already installed. Back that database up first.
+You need Node 22 or later, PostgreSQL 10 or later, and a database where the rebuilt biodata system (migrations 001 to 003) is already installed. Back that database up first.
 
 ```sh
 npm ci
@@ -19,6 +19,8 @@ npm start
 ```
 
 Sign in with a biodata account. Set `APP_URL` to the https address before anyone uses it on a phone: without https, a browser allows neither the camera nor working without a network.
+
+If your hosting makes the login itself, run `APP_ROLE=its_name npm run db:role` instead: it only gives that login the app's rights. Works on PostgreSQL 10 and later.
 
 **The first administrator:** set `SETUP_CODE` to a long random code in the site's own settings, open `/first-admin`, and enter it with your name, email and password. The page works once and only while no administrator exists. Accounts after that are made in the biodata system.
 

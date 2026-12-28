@@ -157,8 +157,8 @@ create function attendance.refuse_change() returns trigger language plpgsql as $
 begin raise exception '%.% is append-only', tg_table_schema, tg_table_name using errcode = 'restrict_violation'; end $$;
 do $$ declare t text; begin
   foreach t in array array['roll_call','movement','movement_undo','day_correction','register','register_mark','follow_up'] loop
-    execute format('create trigger append_only before update or delete on attendance.%I for each row execute function attendance.refuse_change()', t);
-    execute format('create trigger append_only_all before truncate on attendance.%I for each statement execute function attendance.refuse_change()', t);
+    execute format('create trigger append_only before update or delete on attendance.%I for each row execute procedure attendance.refuse_change()', t);
+    execute format('create trigger append_only_all before truncate on attendance.%I for each statement execute procedure attendance.refuse_change()', t);
   end loop;
 end $$;
 

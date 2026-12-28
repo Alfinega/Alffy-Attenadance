@@ -15,4 +15,4 @@ grant select, update on public.account to attendance_app;
 grant select on public.verification to attendance_app;
 grant insert (actor_id, actor_email, action, detail, student_id, changes) on public.audit_log to attendance_app;
 -- Compiling plans costs a second or two on the long reports and saves nothing here (tests/load.ts).
-alter role attendance_app set jit = off;
+do $$ begin if current_setting('server_version_num')::int >= 110000 then alter role attendance_app set jit = off; end if; end $$;
